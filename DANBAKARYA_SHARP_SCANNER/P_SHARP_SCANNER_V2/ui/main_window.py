@@ -73,6 +73,63 @@ def _format_result(value: Any) -> str:
     return json.dumps(value, indent=2, ensure_ascii=False, default=_json_default)
 
 
+def build_activity_timeline(
+    data: dict[str, Any],
+    security_events: list[dict[str, Any]] | None = None,
+    category: str = "All",
+    severity: str = "All",
+    search: str = "",
+) -> list[dict[str, Any]]:
+    records = [dict(item) for item in data.get("timeline", [])]
+    for event in security_events or []:
+        level = str(event.get("LevelDisplayName", "Not Available"))
+        level_lower = level.casefold()
+        event_severity = (
+            "Critical"
+            if level_lower in {"critical", "error"}
+            else "Warning"
+            if level_lower == "warning"
+            else "Informational"
+        )
+        records.append(
+            {
+                "timestamp": str(event.get("TimeCreated", "Not Available")),
+                "category": "Security",
+                "severity": event_severity,
+                "title": f"Windows Event ID {event.get('Id', 'Not Available')}",
+                "details": str(event.get("Message", "Not Available")),
+                "source": f"Windows Security log | {event.get('ProviderName', 'Not Available')}",
+                "reference_id": event.get("Id"),
+            }
+        )
+
+    if category != "All":
+        records = [item for item in records if item.get("category") == category]
+    if severity != "All":
+        records = [item for item in records if item.get("severity") == severity]
+    query = search.strip().casefold()
+    if query:
+        records = [
+            item
+            for item in records
+            if query
+            in " ".join(
+                str(item.get(field, ""))
+                for field in (
+                    "timestamp",
+                    "category",
+                    "severity",
+                    "title",
+                    "details",
+                    "source",
+                    "reference_id",
+                )
+            ).casefold()
+        ]
+    records.sort(key=lambda item: str(item.get("timestamp", "")), reverse=True)
+    return records
+
+
 def _button(text: str, callback: Any) -> QPushButton:
     button = QPushButton(text)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -342,6 +399,7 @@ class SharpScannerWindow(QMainWindow):
         self.last_apps: list[dict[str, str]] = []
         self.last_startup_entries: list[dict[str, Any]] = []
         self.last_temp_review: tuple[Path, list[Path], list[str]] | None = None
+        self.activity_security_events: list[dict[str, Any]] = []
         self.performance_monitor = backend.PerformanceMonitor()
         self._busy_count = 0
 
@@ -491,7 +549,7 @@ class SharpScannerWindow(QMainWindow):
             "Startup Manager": "Review startup records. Changes affect only supported current-user entries after confirmation.",
             "Disk Cleanup": "Analyze first; cleanup is limited to reviewed files in this user's validated TEMP directory.",
             "Event Log Analyzer": "Read recent Windows event records. Security log access can require Administrator permission.",
-            "Recent Activity": "Application scan requests, security events, and maintenance operations stored locally.",
+            "Recent Activity": "A searchable timeline of local scan, security, and repair records, with an optional live Windows Security event snapshot.",
             "Reports": "Create branded PDF reports from real local Windows data.",
             "Settings": "Personalize V2, schedule a scan while this app is open, and manage local data.",
         }
@@ -590,7 +648,22 @@ class SharpScannerWindow(QMainWindow):
             page.add_control(_button("Read recent events", self._refresh_events))
             page.add_control(_button("Export PDF", self._export_events))
         elif name == "Recent Activity":
+            self.activity_category = QComboBox()
+            self.activity_category.addItems(["All", "Scan", "Security", "Repair"])
+            page.add_control(self.activity_category)
+            self.activity_severity = QComboBox()
+            self.activity_severity.addItems(
+                ["All", "Informational", "Warning", "High", "Medium", "Low", "Critical"]
+            )
+            page.add_control(self.activity_severity)
+            self.activity_search = QLineEdit()
+            self.activity_search.setPlaceholderText("Search timeline")
+            self.activity_search.setMaximumWidth(220)
+            page.add_control(self.activity_search)
+            page.add_control(_button("Apply filters", self._render_activity_timeline))
             page.add_control(_button("Refresh activity", lambda: self._refresh_page(name)))
+            page.add_control(_button("Capture Security log", self._capture_activity_security_log))
+            page.add_control(_button("Export timeline CSV", self._export_activity_csv))
             page.add_control(_button("Export activity PDF", self._export_activity))
         elif name == "Reports":
             self.report_type = QComboBox()
@@ -669,9 +742,107 @@ class SharpScannerWindow(QMainWindow):
 
     def _set_output(self, name: str, value: Any) -> None:
         page = self.pages[name]
+        if name == "Recent Activity":
+            self.last_data[name] = value
+            self._render_activity_timeline()
+            return
         page.output.setPlainText(_format_result(value))
         page.status.setText("Information refreshed from available Windows sources.")
         self.last_data[name] = value
+
+    def _render_activity_timeline(self) -> None:
+        data = self.last_data.get("Recent Activity")
+        page = self.pages.get("Recent Activity")
+        if not isinstance(data, dict) or page is None:
+            return
+        records = build_activity_timeline(
+            data,
+            self.activity_security_events,
+            self.activity_category.currentText(),
+            self.activity_severity.currentText(),
+            self.activity_search.text(),
+        )
+        lines = ["SECURITY & FORENSIC TIMELINE"]
+        if not records:
+            lines.append("No timeline records match these filters.")
+        for item in records:
+            lines.append(
+                f"[{item['timestamp']}] {item['severity']} | {item['category']} | "
+                f"{item['title']} | {item['source']} | {item['details']}"
+            )
+        lines.extend(
+            [
+                "",
+                "Evidence notes:",
+                "- Local application history and live Windows Security events are shown separately by source.",
+                "- Security log snapshots are held for this app session and are not saved as application history.",
+                "- Event severity comes from Windows event levels; it is not a malware verdict.",
+                "- Defender scan requests are not proof that a scan completed or removed a threat.",
+            ]
+        )
+        page.output.setPlainText("\n".join(lines))
+        page.status.setText(f"Timeline contains {len(records)} matching record(s).")
+
+    def _capture_activity_security_log(self) -> None:
+        page = self.pages.get("Recent Activity")
+        if page is None:
+            return
+
+        def show(events: list[dict[str, Any]]) -> None:
+            self.activity_security_events = events
+            self._render_activity_timeline()
+            page.status.setText(
+                f"Captured {len(events)} Windows Security event(s) for this session."
+            )
+
+        self._run(
+            page,
+            lambda: backend.query_event_log("Security", "All", 100),
+            show,
+        )
+
+    def _export_activity_csv(self) -> None:
+        records = build_activity_timeline(
+            self.last_data.get("Recent Activity", {}),
+            self.activity_security_events,
+            self.activity_category.currentText(),
+            self.activity_severity.currentText(),
+            self.activity_search.text(),
+        )
+        if not records:
+            QMessageBox.information(
+                self, APP_NAME, "There are no matching timeline records to export."
+            )
+            return
+        path, _ = QFileDialog.getSaveFileName(
+            self, "Export forensic timeline", "security-timeline.csv", "CSV (*.csv)"
+        )
+        if not path:
+            return
+        try:
+            with Path(path).open("w", newline="", encoding="utf-8-sig") as output:
+                writer = csv.DictWriter(
+                    output,
+                    fieldnames=[
+                        "timestamp",
+                        "category",
+                        "severity",
+                        "title",
+                        "details",
+                        "source",
+                        "reference_id",
+                    ],
+                )
+                writer.writeheader()
+                writer.writerows(records)
+        except OSError as exc:
+            self.pages["Recent Activity"].status.setText(
+                f"Timeline CSV export failed: {exc}"
+            )
+            return
+        self.pages["Recent Activity"].status.setText(
+            f"Timeline CSV saved to {path}"
+        )
 
     def _refresh_page(self, name: str) -> None:
         if name == "Settings":
@@ -694,6 +865,7 @@ class SharpScannerWindow(QMainWindow):
                 "scan_history": self.database.recent_scans(limit=200),
                 "security_events": self.database.recent_security_events(limit=200),
                 "repair_history": self.database.recent_repairs(limit=200),
+                "timeline": self.database.security_timeline(limit=500),
             },
         }
         operation = operations.get(name)

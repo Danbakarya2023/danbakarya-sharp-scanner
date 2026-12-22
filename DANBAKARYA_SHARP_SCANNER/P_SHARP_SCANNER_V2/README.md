@@ -1,6 +1,6 @@
 # P SHARP SCANNER TOOL V2
 
-Version 2.0.0  
+Version 2.1.0  
 Developer: DANBAKARYA PHONE REPAIR  
 Slogan: PROTECT. OPTIMIZE. PERFORM.
 
@@ -12,11 +12,14 @@ P SHARP SCANNER TOOL V2 is a Windows 10/11 desktop application with a PySide6 in
 - Microsoft Defender quick, full and custom-folder scan requests and local request history. A request is reported as **Submitted**, never as a completed or clean scan.
 - Read-only Windows privacy review, firewall/Defender/update checks, installed application inventory, startup list, event logs, system performance and available PC/hardware information.
 - Confirmed Windows repair operations, confirmed current-user startup changes, and reviewed TEMP cleanup limited to listed files and empty folders under a validated current-user TEMP directory.
+- Searchable security and forensic timeline combining local scan, security-event, and repair history, with optional live Windows Security event-log capture and filtered CSV export.
 - Application inventory CSV export, PC TXT/PDF export, activity/event PDF exports, branded reports, SQLite backup, settings export/restore and theme selection.
 - Optional daily Defender quick-scan schedule, which runs only while the application remains open.
 - Notifications for high resource use, low system-drive space, submitted scan requests and maintenance operation results.
 
 V2 shares the existing V1 SQLite database under `%LOCALAPPDATA%\DanbakaryaSharpScanner`. Browser profiles, cookies, messages, passwords, and browsing history are not accessed. Application advisory updates are unavailable without an authoritative feed. No software update endpoint or verified update signature is configured; downloads and automatic installation are disabled.
+
+Windows Security event-log captures are live, session-only snapshots. Their severity is taken from Windows event levels and does not represent a malware verdict. Access may require Administrator permission.
 
 ## Source layout
 

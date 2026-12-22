@@ -1,6 +1,6 @@
 from core import backend
 from PySide6.QtWidgets import QApplication
-from ui.main_window import NAVIGATION, ToolPage
+from ui.main_window import NAVIGATION, ToolPage, build_activity_timeline
 
 from config import APP_NAME, APP_VERSION
 from report_generator import generate_pdf_report
@@ -8,7 +8,7 @@ from report_generator import generate_pdf_report
 
 def test_v2_brand_and_navigation_are_present():
     assert APP_NAME == "P SHARP SCANNER TOOL V2"
-    assert APP_VERSION == "2.0.0"
+    assert APP_VERSION == "2.1.0"
     assert "Dashboard" in NAVIGATION
     assert "Windows Repair Center" in NAVIGATION
     assert "Settings" in NAVIGATION
@@ -69,3 +69,37 @@ def test_cyber_shield_status_uses_actual_protection_flags():
 
     shield.close()
     application.processEvents()
+
+
+def test_activity_timeline_maps_windows_severity_and_filters():
+    records = build_activity_timeline(
+        {
+            "timeline": [
+                {
+                    "timestamp": "2026-12-22T10:00:00+00:00",
+                    "category": "Repair",
+                    "severity": "Informational",
+                    "title": "DNS Flush",
+                    "details": "Completed",
+                    "source": "Local repair history",
+                    "reference_id": 1,
+                }
+            ]
+        },
+        [
+            {
+                "TimeCreated": "2026-12-22T11:00:00+00:00",
+                "LevelDisplayName": "Error",
+                "Id": 1001,
+                "ProviderName": "Windows Security",
+                "Message": "Protection event",
+            }
+        ],
+        category="Security",
+        severity="Critical",
+        search="protection",
+    )
+
+    assert len(records) == 1
+    assert records[0]["severity"] == "Critical"
+    assert records[0]["source"] == "Windows Security log | Windows Security"
