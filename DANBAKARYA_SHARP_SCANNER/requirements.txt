@@ -1,0 +1,8 @@
+customtkinter>=5.2,<7
+Pillow>=10
+psutil>=5.9
+pywin32>=306; sys_platform == "win32"
+WMI>=1.5.1; sys_platform == "win32"
+pyinstaller>=6
+pytest>=8
+reportlab>=4,<5

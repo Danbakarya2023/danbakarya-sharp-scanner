@@ -1,0 +1,6 @@
+from __future__ import annotations
+
+APP_NAME = "DANBAKARYA SHARP SCANNER"
+APP_VERSION = "1.0.0"
+DEVELOPER = "DANBAKARYA PHONE REPAIR"
+WINDOWS_MINIMUM = "Windows 10"
