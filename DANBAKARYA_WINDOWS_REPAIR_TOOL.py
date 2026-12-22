@@ -30,6 +30,8 @@ from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
 
 APP_NAME = "DANBAKARYA WINDOWS REPAIR TOOL"
+APP_VERSION = "1.0.0"
+DEVELOPER = "DANBAKARYA PHONE REPAIR"
 LOG_DIR = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "DanbakaryaWindowsRepair"
 LOG_FILE = LOG_DIR / "repair.log"
 
@@ -123,7 +125,7 @@ class RepairTool:
             font=("Segoe UI", 18, "bold")
         ).pack(anchor="w")
         tk.Label(
-            header, text="Windows 10 / 11 maintenance and diagnostics",
+            header, text=f"Version {APP_VERSION} - Windows 10 / 11 maintenance and diagnostics",
             bg="#17243a", fg="#b8c7dc", font=("Segoe UI", 10)
         ).pack(anchor="w", pady=(4, 0))
 
@@ -154,6 +156,7 @@ class RepairTool:
         self._add_button(sidebar, "Clean Temporary Files", self.clean_temp)
         self._add_button(sidebar, "Open Repair Log", self.open_log)
         self._add_button(sidebar, "Export Log As...", self.export_log)
+        self._add_button(sidebar, "About", self.show_about)
 
         content = tk.Frame(body, bg="#101827", padx=16)
         content.pack(side="left", fill="both", expand=True)
@@ -248,6 +251,9 @@ class RepairTool:
 
     def show_system_info(self):
         info = [
+            f"Application   : {APP_NAME}",
+            f"Version       : {APP_VERSION}",
+            f"Developer     : {DEVELOPER}",
             f"Computer name : {platform.node()}",
             f"Windows       : {platform.platform()}",
             f"Windows build : {platform.version()}",
@@ -428,6 +434,28 @@ class RepairTool:
         if destination:
             shutil.copy2(LOG_FILE, destination)
             messagebox.showinfo("Export complete", f"Log saved to:\n{destination}")
+
+    def show_about(self):
+        self.set_output(
+            "About",
+            "\n".join([
+                APP_NAME,
+                f"Version: {APP_VERSION}",
+                f"Developer: {DEVELOPER}",
+                "",
+                "A cautious Windows 10/11 maintenance and diagnostics utility.",
+                "Repair actions require confirmation and may require Administrator permission.",
+                "",
+                "Safety:",
+                "- Temporary cleanup is limited to the current user's TEMP folder.",
+                "- Antivirus and Windows security controls are never disabled.",
+                "- Repair results and command exit codes are written to the local log.",
+                "",
+                f"Log location:",
+                str(LOG_FILE),
+            ]),
+        )
+        self.status.set("About information loaded.")
 
 
 def main():

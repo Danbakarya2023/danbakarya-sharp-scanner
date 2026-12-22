@@ -5,6 +5,7 @@ DANBAKARYA PHONE REPAIR.
 
 ## Features
 
+- Version and developer information
 - Windows system information
 - Date and time service repair
 - SFC and DISM system file checks
@@ -21,6 +22,10 @@ DANBAKARYA PHONE REPAIR.
 - Administrator permission for repair operations
 
 No third-party Python package is required.
+
+## Version
+
+Current release: **1.0.0**
 
 ## Run from source
 
@@ -39,6 +44,12 @@ python -m PyInstaller --noconsole --name DANBAKARYA_WINDOWS_REPAIR_TOOL .\DANBAK
 ```
 
 The executable is written to `dist\DANBAKARYA_WINDOWS_REPAIR_TOOL.exe`.
+
+For a one-folder PyInstaller build, the runnable executable is:
+
+```text
+dist\DANBAKARYA_WINDOWS_REPAIR_TOOL\DANBAKARYA_WINDOWS_REPAIR_TOOL.exe
+```
 
 ## Safety
 
