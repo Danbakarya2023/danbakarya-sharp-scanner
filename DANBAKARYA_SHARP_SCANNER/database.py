@@ -169,6 +169,90 @@ class ScannerDatabase:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def security_timeline(
+        self,
+        limit: int = 500,
+        category: str = "All",
+        severity: str = "All",
+        search: str = "",
+    ) -> list[dict[str, object]]:
+        if not 1 <= limit <= 500:
+            raise ValueError("Timeline limit must be between 1 and 500.")
+        if category not in {"All", "Scan", "Security", "Repair"}:
+            raise ValueError("Unsupported timeline category.")
+
+        records: list[dict[str, object]] = []
+        if category in {"All", "Scan"}:
+            for item in self.recent_scans(limit):
+                records.append(
+                    {
+                        "timestamp": item.get("started_at", ""),
+                        "category": "Scan",
+                        "severity": "Informational",
+                        "title": str(item.get("scan_type", "Scan")),
+                        "details": (
+                            f"Status: {item.get('status', 'Not Available')}; "
+                            f"{item.get('summary', '')}"
+                        ),
+                        "source": "Local scan history",
+                        "reference_id": item.get("id"),
+                    }
+                )
+        if category in {"All", "Security"}:
+            for item in self.recent_security_events(limit):
+                records.append(
+                    {
+                        "timestamp": item.get("created_at", ""),
+                        "category": "Security",
+                        "severity": item.get("severity", "Not Available"),
+                        "title": str(item.get("event_type", "Security event")),
+                        "details": str(item.get("details", "")),
+                        "source": "Local security events",
+                        "reference_id": item.get("id"),
+                    }
+                )
+        if category in {"All", "Repair"}:
+            for item in self.recent_repairs(limit):
+                records.append(
+                    {
+                        "timestamp": item.get("created_at", ""),
+                        "category": "Repair",
+                        "severity": (
+                            "Warning"
+                            if str(item.get("status", "")).lower()
+                            in {"failed", "blocked", "cancelled", "canceled"}
+                            else "Informational"
+                        ),
+                        "title": str(item.get("operation", "Repair")),
+                        "details": (
+                            f"Status: {item.get('status', 'Not Available')}; "
+                            f"{item.get('details', '')}"
+                        ),
+                        "source": "Local repair history",
+                        "reference_id": item.get("id"),
+                    }
+                )
+
+        query = search.strip().casefold()
+        if severity != "All":
+            records = [
+                item for item in records if str(item["severity"]) == severity
+            ]
+        if query:
+            records = [
+                item
+                for item in records
+                if query in " ".join(
+                    str(item[key])
+                    for key in ("timestamp", "category", "severity", "title", "details", "source")
+                ).casefold()
+            ]
+        records.sort(
+            key=lambda item: str(item["timestamp"]),
+            reverse=True,
+        )
+        return records[:limit]
+
     def save_report(self, category: str, payload: object) -> int:
         with self._connect() as connection:
             cursor = connection.execute(

@@ -17,6 +17,7 @@ A Windows 10/11 desktop dashboard for read-only system diagnostics and Microsoft
 - Windows, BIOS, motherboard, network adapter, and up to 100 signed-driver details through WMI when accessible.
 - Confirmed Windows repair diagnostics, startup-entry review, recent Windows event-log analysis, hardware diagnostics, and storage analysis. TEMP cleanup is restricted to a validated current-user TEMP directory and displays its contents before confirmation.
 - Local SQLite storage for scan requests, security events, system reports, application inventory, preferences, and repair history.
+- Security forensic timeline with category/severity/search filters, live Windows Security event snapshot, and CSV export.
 - Branded PDF reports, application inventory CSV export, database backup, and configurable report destination.
 - User-selected theme, diagnostic preference, notifications, visible current-user startup setting, daily quick-scan scheduling while the app remains open, and log management. English is the only available interface language; no verified application update endpoint is configured.
 
