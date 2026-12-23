@@ -1,6 +1,7 @@
 # DANBAKARYA SHARP SCANNER
 
-Version 1.0.0  
+Version 1.1.0
+
 Developer: DANBAKARYA PHONE REPAIR
 
 A Windows 10/11 desktop dashboard for read-only system diagnostics and Microsoft Defender scan requests. It uses actual Windows, registry, WMI, and `psutil` data where available. It does not disable Defender, delete system files, or claim a scan removed a threat.
@@ -8,6 +9,7 @@ A Windows 10/11 desktop dashboard for read-only system diagnostics and Microsoft
 ## Features
 
 - Dark dashboard with the supplied DANBAKARYA logo, security/performance/privacy/stability scores, CPU/RAM/disk/network measurements, and recorded security activity.
+- Searchable sidebar navigation to quickly find any scanner, diagnostics, repair, activity, report, or settings page.
 - Microsoft Defender quick, full, and selected-folder scan requests. Defender owns scan execution, results, quarantine, and remediation; the app records a request as **Submitted**, not as a completed/clean scan.
 - Defender protection state and Defender threat-detection history, including the action-success value Windows returns.
 - Windows privacy registry audit and current-user/all-users startup inventory. Browser profiles, cookies, and browsing history are not read.

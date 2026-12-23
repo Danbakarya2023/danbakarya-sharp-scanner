@@ -244,7 +244,7 @@ class SettingsPage(BasePage):
         if language != "English":
             self.language_menu.set("English")
             self.status.configure(
-                text="Hausa translation is not available in version 1.0.0; the interface remains in English."
+                text=f"Hausa translation is not available in version {APP_VERSION}; the interface remains in English."
             )
             return
         self.database.set_preference("language", "English")

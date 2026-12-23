@@ -38,6 +38,11 @@ BACKGROUND = "#0A1322"
 SIDEBAR = "#0E1C30"
 
 
+def filter_navigation_pages(pages: list[str], query: str) -> list[str]:
+    normalized_query = query.strip().casefold()
+    return [name for name in pages if normalized_query in name.casefold()]
+
+
 class SharpScannerApp(ctk.CTk):
     def __init__(self) -> None:
         super().__init__()
@@ -112,12 +117,7 @@ class SharpScannerApp(ctk.CTk):
             font=ctk.CTkFont(size=11, weight="bold"),
         ).pack(anchor="w", padx=20, pady=(8, 8))
 
-        navigation_frame = ctk.CTkScrollableFrame(
-            sidebar, fg_color="transparent", corner_radius=0
-        )
-        navigation_frame.pack(fill="both", expand=True, padx=4, pady=(0, 8))
-        self.nav_buttons: dict[str, ctk.CTkButton] = {}
-        navigation = [
+        self.navigation_pages = [
             "Dashboard",
             "Quick Scan",
             "Spyware & Privacy",
@@ -135,7 +135,22 @@ class SharpScannerApp(ctk.CTk):
             "Reports",
             "Settings",
         ]
-        for name in navigation:
+        self.navigation_query = ctk.StringVar()
+        self.navigation_query.trace_add("write", self._filter_navigation)
+        self.navigation_search = ctk.CTkEntry(
+            sidebar,
+            textvariable=self.navigation_query,
+            placeholder_text="Search tools...",
+            height=36,
+        )
+        self.navigation_search.pack(fill="x", padx=16, pady=(0, 8))
+
+        navigation_frame = ctk.CTkScrollableFrame(
+            sidebar, fg_color="transparent", corner_radius=0
+        )
+        navigation_frame.pack(fill="both", expand=True, padx=4, pady=(0, 8))
+        self.nav_buttons: dict[str, ctk.CTkButton] = {}
+        for name in self.navigation_pages:
             button = ctk.CTkButton(
                 navigation_frame,
                 text=name,
@@ -149,6 +164,12 @@ class SharpScannerApp(ctk.CTk):
             )
             button.pack(fill="x", padx=12, pady=2)
             self.nav_buttons[name] = button
+        self.navigation_empty_label = ctk.CTkLabel(
+            navigation_frame,
+            text="No tools match your search.",
+            text_color="#91A9C6",
+        )
+        self.navigation_empty_label.pack_forget()
 
         permission_text = (
             "Administrator session"
@@ -172,6 +193,19 @@ class SharpScannerApp(ctk.CTk):
             font=ctk.CTkFont(size=9),
         )
         self.brand_label.pack(side="bottom", anchor="w", padx=18, pady=(8, 2))
+
+    def _filter_navigation(self, *_: str) -> None:
+        matches = filter_navigation_pages(
+            self.navigation_pages, self.navigation_query.get()
+        )
+        for button in self.nav_buttons.values():
+            button.pack_forget()
+        self.navigation_empty_label.pack_forget()
+        if not matches:
+            self.navigation_empty_label.pack(anchor="w", padx=16, pady=8)
+            return
+        for name in matches:
+            self.nav_buttons[name].pack(fill="x", padx=12, pady=2)
 
     def _build_workspace(self) -> None:
         self.workspace = ctk.CTkFrame(self, fg_color=BACKGROUND, corner_radius=0)
